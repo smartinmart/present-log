@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173f35">
+<title>Present Log</title>
+<style>
+:root{--green:#173f35;--green2:#245b4c;--cream:#f7f5ef;--paper:#fffefa;--red:#a94d45;--ink:#252b28;--muted:#707873;--line:#e6e5dd;--gold:#c59a4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+header{background:var(--green);color:white;padding:24px 20px 22px;border-radius:0 0 24px 24px}
+.header-inner{max-width:720px;margin:auto}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.78;font-weight:700}
+h1{font-family:Georgia,serif;font-size:34px;font-weight:500;margin:7px 0 4px}
+header p{margin:0;color:#e2ebe5;font-size:14px}
+main{max-width:720px;margin:0 auto;padding:18px 15px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:13px 15px}
+.stat strong{display:block;font-size:25px;color:var(--green);font-family:Georgia,serif;font-weight:500}
+.stat span{font-size:12px;color:var(--muted)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:16px;box-shadow:0 3px 12px #20352a08}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+h2{font-size:18px;margin:0;font-weight:650}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--green);color:white;border:0;border-radius:12px;padding:13px 16px;font-weight:650;width:100%;font-size:15px}
+.secondary{background:#edf2ed;color:var(--green);border:1px solid #dce7df;border-radius:10px;padding:9px 12px;font-weight:600}
+.small{font-size:13px;padding:8px 10px}
+label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #d9ddd7;border-radius:11px;background:white;color:var(--ink);min-height:46px}
+input:focus,select:focus{outline:2px solid #a9c6b6;border-color:var(--green2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.photo-pick{border:1.5px dashed #b9c8bc;border-radius:13px;padding:17px;text-align:center;background:#f8faf7;margin-top:7px}
+.photo-pick input{border:0;padding:8px 0 0;min-height:unset;background:transparent;font-size:14px}
+.photo-pick p{font-size:12px;color:var(--muted);margin:5px 0}
+#photoPreview{display:none;width:100%;max-height:230px;object-fit:contain;border-radius:12px;margin-top:10px;background:#f0f0ec}
+.form-actions{display:flex;gap:9px;margin-top:16px}
+.form-actions button{flex:1}
+.hidden{display:none!important}
+.toolbar{display:flex;gap:9px;align-items:center;margin-bottom:12px}
+.toolbar select{flex:1;min-width:0}
+.toolbar input{flex:1;min-width:0}
+.gift-list{display:grid;gap:10px}
+.gift{display:grid;grid-template-columns:88px 1fr;gap:13px;padding:10px;border:1px solid var(--line);border-radius:14px;background:white}
+.gift img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:#f1f1eb}
+.no-photo{width:88px;height:88px;border-radius:10px;background:#f0f3ee;display:grid;place-items:center;font-size:30px}
+.gift h3{font-size:16px;margin:2px 0 5px}
+.gift p{font-size:12px;color:var(--muted);margin:3px 0}
+.gift-actions{display:flex;gap:7px;margin-top:8px}
+.link-btn{border:0;background:transparent;color:var(--green2);font-size:12px;font-weight:700;padding:3px 8px 3px 0}
+.link-btn.delete{color:var(--red)}
+.empty{text-align:center;padding:25px 12px;color:var(--muted)}
+.empty .emoji{font-size:34px;margin-bottom:8px}
+.empty strong{display:block;color:var(--ink);margin-bottom:5px}
+.note{font-size:12px;line-height:1.5;color:var(--muted);margin:12px 2px}
+.footer-tools{display:flex;flex-wrap:wrap;gap:8px}
+.footer-tools button{flex:1;min-width:130px}
+#message{font-size:13px;color:var(--green2);min-height:18px;margin-top:8px}
+@media(max-width:420px){.form-grid{grid-template-columns:1fr}.gift{grid-template-columns:76px 1fr}.gift img,.no-photo{width:76px;height:76px}}
+</style>
+</head>
+<body>
+<header><div class="header-inner">
+  <div class="kicker">A little record of the good things</div>
+  <h1>Present Log</h1>
+  <p>Keep track of the presents, and the people behind them.</p>
+</div></header>
+<main>
+  <section class="stats">
+    <div class="stat"><strong id="totalCount">0</strong><span>Presents logged</span></div>
+    <div class="stat"><strong id="peopleCount">0</strong><span>People receiving</span></div>
+  </section>
+
+  <section class="panel" id="formPanel">
+    <div class="panel-head"><h2 id="formTitle">Add a present</h2><button class="secondary small hidden" id="cancelEdit" type="button">Cancel edit</button></div>
+    <form id="giftForm">
+      <label for="item">Item name</label>
+      <input id="item" maxlength="100" placeholder="e.g. A new book" required>
+      <div class="form-grid">
+        <div><label for="date">Date received</label><input id="date" type="date" required></div>
+        <div><label for="from">Who is it from?</label><input id="from" maxlength="80" placeholder="e.g. Grandma"></div>
+      </div>
+      <label for="to">Who is it to?</label>
+      <input id="to" maxlength="80" placeholder="e.g. Alex" required>
+      <label for="photo">Photograph (optional)</label>
+      <div class="photo-pick">
+        <div style="font-size:25px">📷</div>
+        <strong>Take a photo or choose one</strong>
+        <p>On iPhone, tap below and choose Camera or Photo Library.</p>
+        <input id="photo" type="file" accept="image/*" capture="environment">
+        <img id="photoPreview" alt="Selected present preview">
+      </div>
+      <div class="form-actions">
+        <button class="primary" id="saveButton" type="submit">Save present</button>
+        <button class="secondary hidden" id="removePhoto" type="button">Remove photo</button>
+      </div>
+    </form>
+    <div id="message" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Your presents</h2><span id="shownCount" style="font-size:12px;color:var(--muted)">0 shown</span></div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search presents…" aria-label="Search presents">
+      <select id="recipientFilter" aria-label="Filter by recipient"><option value="">Everyone</option></select>
+    </div>
+    <div id="giftList" class="gift-list">
+      <div class="empty"><div class="emoji">🎁</div><strong>No presents logged yet</strong>Your Christmas memories will appear here.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Backup your log</h2>
+    <p class="note">Export a backup regularly to keep a copy of your entries and photographs. The backup is a file you can save somewhere safe and import again later.</p>
+    <div class="footer-tools">
+      <button class="secondary" id="exportBtn" type="button">Export backup</button>
+      <button class="secondary" id="importBtn" type="button">Import backup</button>
+      <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+    </div>
+    <p class="note">This first version stores information in this browser on this device. It does not automatically sync to another device. Avoid clearing Safari website data unless you have exported a backup.</p>
+  </section>
+</main>
+<script>
+const STORAGE_KEY = "present-log-v1";
+let gifts = [];
+let editingId = null;
+let selectedPhoto = "";
+let existingPhoto = "";
+
+const $ = id => document.getElementById(id);
+const today = new Date();
+$("date").value = new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function load() {
+  try { gifts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+  catch(e) { gifts = []; }
+  render();
+}
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(gifts));
+    $("message").textContent = "Saved on this device.";
+    return true;
+  } catch(e) {
+    $("message").textContent = "Couldn't save. The photos may be too large. Try a smaller photo or export and clear space.";
+    return false;
+  }
+}
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function niceDate(value) {
+  if(!value) return "";
+  return new Date(value+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+}
+function render() {
+  $("totalCount").textContent = gifts.length;
+  $("peopleCount").textContent = new Set(gifts.map(g=>g.to.trim().toLowerCase()).filter(Boolean)).size;
+  const current = $("recipientFilter").value;
+  const people = [...new Set(gifts.map(g=>g.to.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  $("recipientFilter").innerHTML = '<option value="">Everyone</option>' + people.map(p=>`<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  if(people.includes(current)) $("recipientFilter").value = current;
+  const term = $("search").value.trim().toLowerCase();
+  const recipient = $("recipientFilter").value;
+  const filtered = gifts.filter(g => (!recipient || g.to===recipient) && (!term || [g.item,g.from,g.to].join(" ").toLowerCase().includes(term))).sort((a,b)=>b.date.localeCompare(a.date) || b.created-b.created);
+  $("shownCount").textContent = `${filtered.length} shown`;
+  if(!filtered.length) {
+    $("giftList").innerHTML = `<div class="empty"><div class="emoji">${gifts.length ? "🔎" : "🎁"}</div><strong>${gifts.length ? "No matching presents" : "No presents logged yet"}</strong>${gifts.length ? "Try changing your search or filter." : "Your Christmas memories will appear here."}</div>`;
+    return;
+  }
+  $("giftList").innerHTML = filtered.map(g=>`
+    <article class="gift">
+      ${g.photo ? `<img src="${g.photo}" alt="${escapeHtml(g.item)}">` : `<div class="no-photo">🎁</div>`}
+      <div><h3>${escapeHtml(g.item)}</h3>
+      <p>${escapeHtml(g.from || "From not specified")} → <strong>${escapeHtml(g.to)}</strong></p>
+      <p>${niceDate(g.date)}</p>
+      <div class="gift-actions"><button class="link-btn" data-edit="${g.id}">Edit</button><button class="link-btn delete" data-delete="${g.id}">Delete</button></div></div>
+    </article>`).join("");
+}
+function resetForm() {
+  $("giftForm").reset();
+  $("date").value = new Date().toISOString().slice(0,10);
+  selectedPhoto = ""; existingPhoto = ""; editingId = null;
+  $("photoPreview").style.display = "none"; $("photoPreview").src = "";
+  $("removePhoto").classList.add("hidden");
+  $("cancelEdit").classList.add("hidden");
+  $("formTitle").textContent = "Add a present";
+  $("saveButton").textContent = "Save present";
+}
+$("photo").addEventListener("change", async e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  if(!file.type.startsWith("image/")) { alert("Please choose an image."); return; }
+  try {
+    selectedPhoto = await compressImage(file);
+    $("photoPreview").src = selectedPhoto;
+    $("photoPreview").style.display = "block";
+    $("removePhoto").classList.remove("hidden");
+  } catch(err) { $("message").textContent = "Sorry, that photo couldn't be loaded."; }
+});
+function compressImage(file) {
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = ()=>{
+        const max = 1200, scale = Math.min(1,max/Math.max(img.width,img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width*scale); canvas.height = Math.round(img.height*scale);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/jpeg",0.78));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+$("removePhoto").addEventListener("click",()=>{
+  selectedPhoto = ""; existingPhoto = "";
+  $("photo").value = ""; $("photoPreview").src = ""; $("photoPreview").style.display = "none";
+  $("removePhoto").classList.add("hidden");
+});
+$("cancelEdit").addEventListener("click",resetForm);
+$("giftForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const record = {
+    id: editingId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    item: $("item").value.trim(), date: $("date").value,
+    from: $("from").value.trim(), to: $("to").value.trim(),
+    photo: selectedPhoto || existingPhoto || "", created: Date.now()
+  };
+  if(!record.item || !record.to || !record.date) return;
+  if(editingId) {
+    const index = gifts.findIndex(g=>g.id===editingId);
+    if(index>=0) { record.created = gifts[index].created; gifts[index] = record; }
+  } else gifts.push(record);
+  if(persist()) { resetForm(); render(); }
+});
+$("giftList").addEventListener("click",e=>{
+  const edit = e.target.closest("[data-edit]");
+  const del = e.target.closest("[data-delete]");
+  if(edit) {
+    const g = gifts.find(x=>x.id===edit.dataset.edit); if(!g) return;
+    editingId=g.id; $("item").value=g.item; $("date").value=g.date; $("from").value=g.from; $("to").value=g.to;
+    selectedPhoto=""; existingPhoto=g.photo||"";
+    if(existingPhoto){$("photoPreview").src=existingPhoto;$("photoPreview").style.display="block";$("removePhoto").classList.remove("hidden");}
+    else {$("photoPreview").style.display="none";$("removePhoto").classList.add("hidden");}
+    $("formTitle").textContent="Edit present";$("saveButton").textContent="Save changes";$("cancelEdit").classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  if(del) {
+    const g=gifts.find(x=>x.id===del.dataset.delete); if(!g) return;
+    if(confirm(`Delete "${g.item}"?`)){gifts=gifts.filter(x=>x.id!==g.id);persist();render();}
+  }
+});
+$("search").addEventListener("input",render);
+$("recipientFilter").addEventListener("change",render);
+$("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({app:"Present Log",version:1,exported:new Date().toISOString(),gifts},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="present-log-backup.json";a.click();URL.revokeObjectURL(url);
+  $("message").textContent="Backup export started.";
+});
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());const incoming=Array.isArray(data)?data:data.gifts;
+    if(!Array.isArray(incoming)||!incoming.every(g=>g.item&&g.to&&g.date))throw new Error("Invalid");
+    if(confirm(`Import ${incoming.length} presents? This will add them to your existing log.`)){
+      const ids=new Set(gifts.map(g=>g.id));
+      incoming.forEach(g=>{if(!ids.has(g.id)){gifts.push({...g,id:g.id||String(Date.now()+Math.random())});}});
+      if(persist())render();
+    }
+  }catch(err){alert("That file doesn't look like a Present Log backup.");}
+  e.target.value="";
+});
+load();
+</script>
+</body>
+</html>
